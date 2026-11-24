@@ -1,0 +1,19 @@
+{
+  "_lang": "zh",
+  "Extensions": "扩展",
+  "Smooth Edges": "平滑边线",
+  "Show Panel": "显示面板",
+  "Show or hide the Smooth Edges panel.": "显示或隐藏“平滑边线”面板。",
+  "Smoothing Angle": "平滑角度",
+  "Options": "选项",
+  "Hide softened edges": "隐藏平滑边线",
+  "Marks softened edges as hidden in the mesh, displaying them only along silhouettes relative to the camera.": "将网格中的平滑边线标记为隐藏，仅在相对于相机的轮廓处显示。",
+  "Soften coplanar": "平滑共面边",
+  "Softens edges between nearly coplanar adjacent faces (angle < 1°), regardless of the angle limit.": "平滑接近共面的相邻面之间的边（角度 < 1°），不受角度限制影响。",
+  "Select faces, edges, or groups in the viewport.": "在视口中选择面、边或组。",
+  "No interior edges selected.": "未选择内部边。",
+  "{n} edge(s) in preview.": "预览中有 {n} 条边。",
+  "{n} edge(s) softened.": "已平滑 {n} 条边。",
+  "Preview error: {e}": "预览错误：{e}",
+  "Error softening edges: {e}": "平滑边线时出错：{e}"
+}

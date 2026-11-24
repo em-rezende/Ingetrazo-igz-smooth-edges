@@ -1,0 +1,19 @@
+{
+  "_lang": "it",
+  "Extensions": "Estensioni",
+  "Smooth Edges": "Smussa spigoli",
+  "Show Panel": "Mostra pannello",
+  "Show or hide the Smooth Edges panel.": "Mostra o nascondi il pannello Smussa spigoli.",
+  "Smoothing Angle": "Angolo di smussatura",
+  "Options": "Opzioni",
+  "Hide softened edges": "Nascondi spigoli smussati",
+  "Marks softened edges as hidden in the mesh, displaying them only along silhouettes relative to the camera.": "Contrassegna gli spigoli smussati come nascosti nella mesh, mostrandoli solo lungo le sagome rispetto alla telecamera.",
+  "Soften coplanar": "Smussa complanari",
+  "Softens edges between nearly coplanar adjacent faces (angle < 1°), regardless of the angle limit.": "Smussa gli spigoli tra facce adiacenti quasi complanari (angolo < 1°), indipendentemente dal limite di angolo.",
+  "Select faces, edges, or groups in the viewport.": "Seleziona facce, spigoli o gruppi nella vista.",
+  "No interior edges selected.": "Nessuno spigolo interno selezionato.",
+  "{n} edge(s) in preview.": "{n} spigolo/i in anteprima.",
+  "{n} edge(s) softened.": "{n} spigolo/i smussato/i.",
+  "Preview error: {e}": "Errore di anteprima: {e}",
+  "Error softening edges: {e}": "Errore durante la smussatura degli spigoli: {e}"
+}

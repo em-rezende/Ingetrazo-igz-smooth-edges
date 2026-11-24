@@ -1,0 +1,19 @@
+{
+  "_lang": "fr",
+  "Extensions": "Extensions",
+  "Smooth Edges": "Adoucir les arêtes",
+  "Show Panel": "Afficher le panneau",
+  "Show or hide the Smooth Edges panel.": "Afficher ou masquer le panneau Adoucir les arêtes.",
+  "Smoothing Angle": "Angle d'adoucissement",
+  "Options": "Options",
+  "Hide softened edges": "Masquer les arêtes adoucies",
+  "Marks softened edges as hidden in the mesh, displaying them only along silhouettes relative to the camera.": "Marque les arêtes adoucies comme masquées dans le maillage, en ne les affichant que le long des silhouettes par rapport à la caméra.",
+  "Soften coplanar": "Adoucir les arêtes coplanaires",
+  "Softens edges between nearly coplanar adjacent faces (angle < 1°), regardless of the angle limit.": "Adoucit les arêtes entre faces adjacentes presque coplanaires (angle < 1°), quelle que soit la limite d'angle.",
+  "Select faces, edges, or groups in the viewport.": "Sélectionnez des faces, des arêtes ou des groupes dans la vue.",
+  "No interior edges selected.": "Aucune arête intérieure sélectionnée.",
+  "{n} edge(s) in preview.": "{n} arête(s) en aperçu.",
+  "{n} edge(s) softened.": "{n} arête(s) adoucie(s).",
+  "Preview error: {e}": "Erreur d'aperçu : {e}",
+  "Error softening edges: {e}": "Erreur lors de l'adoucissement des arêtes : {e}"
+}

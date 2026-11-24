@@ -1,0 +1,19 @@
+{
+  "_lang": "de",
+  "Extensions": "Erweiterungen",
+  "Smooth Edges": "Kanten glätten",
+  "Show Panel": "Bereich einblenden",
+  "Show or hide the Smooth Edges panel.": "Blendet den Bereich „Kanten glätten“ ein oder aus.",
+  "Smoothing Angle": "Glättungswinkel",
+  "Options": "Optionen",
+  "Hide softened edges": "Geglättete Kanten ausblenden",
+  "Marks softened edges as hidden in the mesh, displaying them only along silhouettes relative to the camera.": "Markiert geglättete Kanten im Netz als ausgeblendet und zeigt sie nur entlang von Silhouetten relativ zur Kamera an.",
+  "Soften coplanar": "Koplanare Kanten glätten",
+  "Softens edges between nearly coplanar adjacent faces (angle < 1°), regardless of the angle limit.": "Glättet Kanten zwischen annähernd koplanaren Nachbarflächen (Winkel < 1°), unabhängig vom Winkelgrenzwert.",
+  "Select faces, edges, or groups in the viewport.": "Wählen Sie Flächen, Kanten oder Gruppen im Ansichtsfenster aus.",
+  "No interior edges selected.": "Keine inneren Kanten ausgewählt.",
+  "{n} edge(s) in preview.": "{n} Kante(n) in der Vorschau.",
+  "{n} edge(s) softened.": "{n} Kante(n) geglättet.",
+  "Preview error: {e}": "Vorschaufehler: {e}",
+  "Error softening edges: {e}": "Fehler beim Glätten der Kanten: {e}"
+}

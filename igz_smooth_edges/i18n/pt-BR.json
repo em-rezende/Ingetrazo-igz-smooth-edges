@@ -1,0 +1,19 @@
+{
+  "_lang": "pt-BR",
+  "Extensions": "Extensões",
+  "Smooth Edges": "Suavizar Arestas",
+  "Show Panel": "Mostrar Painel",
+  "Show or hide the Smooth Edges panel.": "Mostrar ou ocultar o painel de Suavizar Arestas.",
+  "Smoothing Angle": "Ângulo de Suavização",
+  "Options": "Opções",
+  "Hide softened edges": "Ocultar arestas suavizadas",
+  "Marks softened edges as hidden in the mesh, displaying them only along silhouettes relative to the camera.": "Marca as arestas suavizadas como ocultas na malha, exibindo-as apenas ao longo das silhuetas em relação à câmera.",
+  "Soften coplanar": "Suavizar coplanares",
+  "Softens edges between nearly coplanar adjacent faces (angle < 1°), regardless of the angle limit.": "Suaviza arestas entre faces adjacentes quase coplanares (ângulo < 1°), independentemente do limite de ângulo.",
+  "Select faces, edges, or groups in the viewport.": "Selecione faces, arestas ou grupos na viewport.",
+  "No interior edges selected.": "Nenhuma aresta interna selecionada.",
+  "{n} edge(s) in preview.": "{n} aresta(s) na prévia.",
+  "{n} edge(s) softened.": "{n} aresta(s) suavizada(s).",
+  "Preview error: {e}": "Erro na prévia: {e}",
+  "Error softening edges: {e}": "Erro ao suavizar arestas: {e}"
+}

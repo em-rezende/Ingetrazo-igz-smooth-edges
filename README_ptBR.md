@@ -1,0 +1,171 @@
+# Suavizar Arestas (`igz_smooth_edges`) — Plugin para IngeTrazo
+
+
+
+- **Autor:** Ezequiel M. Rezende
+- **Data:** 2026-11-24
+- **Versão:** 1.0.2
+- **Licença:** [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html) (a mesma do IngeTrazo — veja [LICENSE](https://github.com/ingelibre/ingetrazo/blob/main/LICENSE))
+
+---
+ ## Captura de Tela
+ ![Suavizar Arestas — Captura de Tela](screenshots/igz_smooth_edges.png)
+
+## Visão Geral
+
+O plugin **Suavizar Arestas (`igz_smooth_edges`)** é uma ferramenta técnica de sombreamento de malha e visibilidade de arestas desenvolvida para o **IngeTrazo**. Ele avalia os ângulos diedros entre faces adjacentes ao longo de arestas internas e atualiza interativamente as flags de suavização e ocultação, suportando tanto seleções diretas de arestas/faces quanto a travessia recursiva em hierarquias de `Group` e componentes.
+
+O plugin oferece um painel lateral acoplável compacto com pré-visualização em tempo real com *debounce* (`QTimer`), integração atômica com o histórico de desfazer/refazer (`SnapshotImport`), comportamento explícito de reversão em `0°` (incluindo arestas coplanares), alternância opcional da flag `hidden` para arestas suavizadas, carregamento de ícones SVG adaptáveis aos temas claro/escuro e localização multilíngue (`en`, `pt-BR`, `es`, `de`, `fr`, `it` e `zh`).
+
+## Princípios Matemáticos e Topológicos
+
+A avaliação das arestas baseia-se na topologia de arestas internas em malhas *2-manifold* e no cálculo do ângulo diedro entre as normais de faces adjacentes.
+
+### 1. Filtragem de Arestas Internas
+
+Seja $E$ o conjunto de arestas candidatas obtidas da seleção atual da cena. Uma aresta $e \in E$ é processada como uma **aresta interna** se, e somente se, for incidente a exatamente duas faces adjacentes:
+
+$$\left\vert{} \mathcal{F}(e) \right\vert{} = 2, \quad \mathcal{F}(e) = \{f_1, f_2\}$$
+
+Arestas de borda ($\left\vert{}\mathcal{F}(e)\right\vert{} = 1$) e arestas não-manifold ($\left\vert{}\mathcal{F}(e)\right\vert{} > 2$) são ignoradas para que contornos abertos da malha não sejam tratados incorretamente como transições internas de suavização.
+
+### 2. Ângulo Diedro entre Faces Adjacentes
+
+Para duas faces adjacentes $f_1$ e $f_2$ que compartilham a aresta $e$, sejam $\hat{\mathbf{n}}_1$ e $\hat{\mathbf{n}}_2$ seus vetores normais unitários. O ângulo diedro $\alpha$ (em graus, $\alpha \in [0^\circ, 180^\circ]$) é calculado a partir da separação angular entre as normais das faces:
+
+$$\alpha = \frac{180^\circ}{\pi} \cdot \arccos\!\left(\operatorname{clamp}\!\left(\hat{\mathbf{n}}_1 \cdot \hat{\mathbf{n}}_2,\, -1.0,\, 1.0\right)\right)$$
+
+Valores em ponto flutuante são sanitizados (protegidos contra `NaN` e $\pm\infty$) antes da comparação com o limiar.
+
+### 3. Regra de Suavização e Reversão em `0°`
+
+Seja $\alpha_{\text{lim}} \in [0^\circ, 180^\circ]$ o limite do **Ângulo de Suavização**, e seja $c \in \{\text{verdadeiro}, \text{falso}\}$ a opção **Suavizar coplanares**.
+
+* **Quando $\alpha_{\text{lim}} \le 0.0$:** A suavização é explicitamente desativada e revertida (`deve_suavizar = False`), restaurando arestas angulares e coplanares suavizadas anteriormente para que retornar o controle a `0°` exiba novamente as arestas.
+* **Quando $\alpha_{\text{lim}} > 0.0$:** Uma aresta interna é marcada para suavização se atender ao limite angular (com tolerância numérica $\varepsilon = 10^{-9}$) ou à regra de coplanaridade ($\alpha < 1.0^\circ$):
+
+$$\text{deve\_suavizar} = \left(\alpha \le \alpha_{\text{lim}} + 10^{-9}\right) \lor \left(c \land \alpha < 1.0^\circ\right)$$
+
+### 4. Estado das Flags da Aresta (`soft` e `hidden`)
+
+Para cada aresta interna avaliada, dois estados booleanos são definidos:
+
+$$\text{val}_{\text{soft}} = \text{deve\_suavizar}$$
+
+$$\text{val}_{\text{hidden}} = \text{deve\_suavizar} \land \text{hide\_edges}$$
+
+Quando disponíveis, `core.mesh.edge_flags` e `core.mesh.stamp_edge_flags` são utilizados para atualizar os índices `[0]` (`soft`) e `[3]` (`hidden`) da tupla de flags preservando os demais estados, com atribuição direta (`edge.soft` e `edge.hidden`) como alternativa (*fallback*).
+
+### 5. Resolução de Seleção e Travessia Recursiva em Grupos
+
+A coleta de arestas adapta-se aos objetos presentes em `scene.selection`:
+
+1. **Seleção direta de `Edge` ou `Face`:** Avalia exclusivamente as arestas internas selecionadas ou as arestas pertencentes às faces selecionadas, sem incluir geometria não selecionada da cena.
+2. **Seleção de `Group` / Componente:** Percorre recursivamente `group.mesh` (inspecionando `.edges` ou `.faces`) e `.children` ao longo de grupos/componentes aninhados usando um conjunto de controle (`id(obj)`) para evitar ciclos, permitindo aplicar a suavização diretamente ao grupo sem precisar entrar no modo de edição do grupo.
+3. **Invalidação de Cache e Atualização da Viewport:** Marca as malhas afetadas como sujas (`_chunk_dirty = True`, incrementando `_mut_serial` e limpando caches em dicionário quando presentes) e aciona os ganchos de atualização da cena e da viewport (`bump_view`, `bump_shown`, `bump_sections`, `notify_scene_changed`, `invalidate_chunks`, `mark_dirty`, `update`), restaurando o *snapshot* original da seleção.
+
+## Interface do Usuário e Controles do Painel Lateral
+
+O painel **Suavizar Arestas** é registrado via `app.add_panel()` e acessado em **Extensões → Suavizar Arestas → Mostrar Painel** (sem adicionar botões na barra de ferramentas). O estado dos controles é persistido automaticamente entre sessões via `QSettings` em `plugins/suavizar_arestas/panel`.
+
+### Seção: Ângulo de Suavização
+
+| Nome do Controle | Tipo | Intervalo / Opções | Descrição |
+| :--- | :--- | :--- | :--- |
+| **Controle Deslizante de Ângulo** | `QSlider` | `0°` a `180°` (passo `1°`, marcas a cada `30°`) | Ajusta o ângulo diedro máximo e dispara pré-visualização em tempo real com *debounce* (`QTimer` de `60 ms`). |
+| **Caixa Numérica de Ângulo** | `QSpinBox` | `0°` a `180°` | Entrada numérica sincronizada (largura fixa de `70 px`) que atualiza a prévia imediatamente e confirma a alteração. |
+
+### Seção: Opções
+
+| Nome do Controle | Tipo | Padrão | Descrição |
+| :--- | :--- | :--- | :--- |
+| **Ocultar arestas suavizadas** | `QCheckBox` | Desmarcado (`false`) | Define `edge.hidden = True` nas arestas suavizadas, ocultando-as na renderização normal e exibindo-as apenas ao longo das silhuetas em relação à câmera ou no modo de geometria oculta. |
+| **Suavizar coplanares** | `QCheckBox` | Desmarcado (`false`) | Suaviza arestas entre faces adjacentes quase coplanares ($\alpha < 1^\circ$) enquanto o limite de ângulo estiver ativo (`> 0°`). |
+
+### Seção: Retorno de Status e Integração com Menu
+
+* **Rótulo de Status (`QLabel`):** Exibe mensagens dinâmicas e contagem de arestas (`{n} aresta(s) na prévia.`, `{n} aresta(s) suavizada(s).`, `Nenhuma aresta interna selecionada.` ou mensagens de erro) com quebra automática de linha.
+* **Entrada no Menu (`Extensões → Suavizar Arestas → Mostrar Painel`):** Localiza ou cria o menu `Extensions` traduzido na `QMenuBar` principal (reconhecendo variações como `Extensions`, `Extensiones`, `Erweiterungen`, `Estensioni`, `Extensões`, `Plugins` e `扩展`), anexa o submenu `Suavizar Arestas` e disponibiliza a ação marcável `Mostrar Painel` sincronizada com a visibilidade e a aba ativa do painel acoplável.
+
+## Internacionalização (`i18n`)
+
+O inglês estadunidense (`en`) é o idioma-fonte principal no código (`_SOURCE_LANG = "en"`), fazendo com que `tr()` retorne diretamente as strings originais quando `en` / `en-US` está ativo e carregue os catálogos JSON de `i18n/` para os demais idiomas:
+
+| Arquivo de Idioma | Idioma | Observações |
+| :--- | :--- | :--- |
+| `i18n/pt-BR.json` | Português (Brasil) | Catálogo JSON em UTF-8 (`_lang`: `"pt-BR"`) |
+| `i18n/es.json` | Espanhol | Catálogo JSON em UTF-8 (`_lang`: `"es"`) |
+| `i18n/de.json` | Alemão | Catálogo JSON em UTF-8 (`_lang`: `"de"`) |
+| `i18n/fr.json` | Francês | Catálogo JSON em UTF-8 (`_lang`: `"fr"`) |
+| `i18n/it.json` | Italiano | Catálogo JSON em UTF-8 (`_lang`: `"it"`) |
+| `i18n/zh.json` | Chinês Simplificado | Catálogo JSON em UTF-8 (`_lang`: `"zh"`) |
+
+## Instalação e Estrutura de Pastas
+
+Para instalar o plugin no IngeTrazo:
+
+1. Copie a pasta do plugin para o diretório de plugins do IngeTrazo (**Extensões ▸ Abrir pasta de plugins** abre esse diretório para você):
+   * **Windows:** `%APPDATA%\ingetrazo\plugins\igz_smooth_edges`
+   * **Linux:** `~/.local/share/ingetrazo/plugins/igz_smooth_edges` (respeita `$XDG_DATA_HOME`)
+
+2. Verifique a estrutura de arquivos, incluindo `icons/smooth_edges.svg` (e a variante opcional `smooth_edges_light.svg` para temas escuros) e `i18n/*.json`:
+
+```text
+igz_smooth_edges/
+├── __init__.py                # Ponto de entrada, busca do menu Extensions, controle do dock e observador de tema
+├── core/
+│   ├── __init__.py            # Carregador de localização tr() e carregador de ícones SVG por tema
+│   ├── geometry.py            # Cálculo de ângulo diedro e auxiliares topológicos de faces/arestas
+│   └── panel.py               # Widget SuavizarArestasPanel, prévia com debounce e persistência QSettings
+├── tools/
+│   ├── __init__.py            # Registro de ferramentas (ALL)
+│   └── soften_edges.py        # Travessia de seleção/grupos, filtro diedro, prévia e execução com undo
+├── icons/
+│   ├── smooth_edges.svg       # Ícone da aba do painel, cabeçalho e menu
+│   └── smooth_edges_light.svg # Variante opcional de alto contraste para temas escuros
+└── i18n/
+    ├── pt-BR.json
+    ├── es.json
+    ├── de.json
+    ├── fr.json
+    ├── it.json
+    └── zh.json
+
+```
+
+3. Inicie ou recarregue os plugins no IngeTrazo e acesse **Extensões → Suavizar Arestas → Mostrar Painel**.
+
+### Instalar pela release ou pelo catálogo
+
+A mesma pasta é publicada como um ZIP de uma única pasta,
+[`igz_smooth_edges.zip`](https://github.com/em-rezende/Ingetrazo-igz-smooth-edges/releases/latest/download/igz_smooth_edges.zip),
+anexado a cada [release](https://github.com/em-rezende/Ingetrazo-igz-smooth-edges/releases).
+Instale por ele ou pelo catálogo da comunidade
+(**Extensões ▸ Gerenciar extensões…**, <https://ingetrazo.com/extensiones>);
+o [`PUBLISHING.md`](PUBLISHING.md) descreve como o pacote é gerado,
+verificado e publicado.
+
+## Arquitetura Técnica
+
+* **Framework de Interface:** PySide6 (`QWidget`, `QDockWidget`, `QSlider`, `QSpinBox`, `QCheckBox`, `QMenu`, `QAction`, `QSettings`, `QTimer`).
+* **Isolamento de Subpacotes:** `__init__.py` carrega dinamicamente os subpacotes sob `_suavizar_core` e `_suavizar_tools` para evitar colisões de nomes de módulos entre plugins.
+* **Sistema de Desfazer/Refazer:** Registra alterações definitivas por meio de `core.history.SnapshotImport(mutate)` em `viewport.history` quando disponível, executando mutações diretas durante a pré-visualização em tempo real (`preview=True`).
+* **Integração com Viewport e Malhas:** Interage com `core.mesh` (`edge_flags`, `stamp_edge_flags`, `EDGE_FLAG_DEFAULTS`, `_chunk_dirty`, `_mut_serial`) e objetos `Group` / cena na viewport ativa.
+
+## Licença
+
+GPL-3.0-or-later — a mesma licença do IngeTrazo.
+
+Veja [https://www.gnu.org/licenses/gpl-3.0.html](https://www.gnu.org/licenses/gpl-3.0.html).
+
+Copyright (C) 2026 Ezequiel M. Rezende.
+
+Este programa é um software livre: você pode redistribuí-lo e/ou modificá-lo
+sob os termos da Licença Pública Geral GNU, versão 3 ou posterior,
+conforme publicada pela Free Software Foundation.
+
+Este programa é distribuído na esperança de que possa ser útil, mas
+**SEM NENHUMA GARANTIA**; sem uma garantia implícita de **ADEQUAÇÃO A QUALQUER
+MERCADO ou APLICAÇÃO EM PARTICULAR**. Veja a Licença Pública Geral GNU para
+mais detalhes.
+
