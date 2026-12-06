@@ -20,14 +20,12 @@ def _extract_point(item) -> tuple[float, float, float] | None:
     if item is None:
         return None
 
-    # Se for um Vertex, extrai a posição primeiro.
     pos = getattr(item, "position", None)
     if pos is not None and pos is not item:
         pt = _extract_point(pos)
         if pt is not None:
             return pt
 
-    # Objetos tipo QVector3D ou pontos com x, y, z (propriedade ou método).
     x = _valor_coord(item, "x")
     y = _valor_coord(item, "y")
     z = _valor_coord(item, "z")
@@ -37,7 +35,6 @@ def _extract_point(item) -> tuple[float, float, float] | None:
         except Exception:
             return None
 
-    # Sequência / tupla / lista de 3 elementos.
     if isinstance(item, (tuple, list)) and len(item) >= 3:
         try:
             return (float(item[0]), float(item[1]), float(item[2]))
@@ -45,18 +42,6 @@ def _extract_point(item) -> tuple[float, float, float] | None:
             return None
 
     return None
-
-
-def _vec_sub(a, b):
-    return (a[0] - b[0], a[1] - b[1], a[2] - b[2])
-
-
-def _vec_cross(a, b):
-    return (
-        a[1] * b[2] - a[2] * b[1],
-        a[2] * b[0] - a[0] * b[2],
-        a[0] * b[1] - a[1] * b[0],
-    )
 
 
 def _vec_dot(a, b) -> float:
@@ -74,7 +59,6 @@ def _face_normal(face):
     if face is None:
         return None
 
-    # Tenta usar Face.normal() nativa se existir.
     fn_normal = getattr(face, "normal", None)
     if callable(fn_normal):
         try:
@@ -85,7 +69,6 @@ def _face_normal(face):
         except Exception:
             pass
 
-    # Fallback via Newell sobre os vértices da face.
     verts = getattr(face, "loop", None)
     if verts is None:
         verts = getattr(face, "vertices", None)
@@ -147,7 +130,6 @@ def arestas_da_face(face):
     if es is not None:
         return list(es)
 
-    # Fallback derivando arestas consecutivas do loop.
     loop = getattr(face, "loop", None) or []
     result = []
     seen = set()

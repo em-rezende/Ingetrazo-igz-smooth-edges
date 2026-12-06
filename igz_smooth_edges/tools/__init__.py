@@ -5,4 +5,5 @@ from . import soften_edges
 
 ALL = {
     "suavizar": soften_edges,
+    "soften_edges": soften_edges,
 }

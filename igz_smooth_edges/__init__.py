@@ -20,7 +20,7 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 
 KEY = "suavizar_arestas"
 TITLE = "Smooth Edges"
-VERSION = "1.0.2"
+VERSION = "1.0.3"
 
 _EXTENSIONS_MENU_ALIASES = {
     "extensions",
@@ -37,10 +37,6 @@ _EXTENSIONS_MENU_ALIASES = {
     "插件",
 }
 
-
-# ---------------------------------------------------------------------------
-# Subpackage loading (import isolation)
-# ---------------------------------------------------------------------------
 
 def _load_package(pkg_name, folder):
     if pkg_name in sys.modules:
@@ -71,7 +67,7 @@ from _suavizar_tools import ALL as TOOLS          # noqa: E402
 
 
 def _resolver_run_suavizar():
-    for key in ("soften_edges", "suavizar"):
+    for key in ("suavizar", "soften_edges"):
         tool_mod = TOOLS.get(key)
         if tool_mod is not None and hasattr(tool_mod, "run"):
             return tool_mod.run
@@ -97,10 +93,6 @@ def _resolver_run_suavizar():
 
     return None
 
-
-# ---------------------------------------------------------------------------
-# Theme watch
-# ---------------------------------------------------------------------------
 
 def _make_theme_watch_class():
     from PySide6.QtCore import QObject
@@ -133,10 +125,6 @@ def _refresh_icons(window, actions):
         except Exception:
             pass
 
-
-# ---------------------------------------------------------------------------
-# Menu helpers ("Extensions" -> "Smooth Edges" -> "Show Panel")
-# ---------------------------------------------------------------------------
 
 def _normalize_menu_label(label: str | None) -> str:
     return (label or "").replace("&", "").strip().lower()
@@ -197,10 +185,6 @@ def _criar_submenu_plugin(app, window, submenu_title: str):
             return None
     return None
 
-
-# ---------------------------------------------------------------------------
-# Dock helpers
-# ---------------------------------------------------------------------------
 
 _PANEL_DOCK = None
 
@@ -264,17 +248,12 @@ def _dock_is_front(window, dock):
     return False
 
 
-# ---------------------------------------------------------------------------
-# setup(app)
-# ---------------------------------------------------------------------------
-
 def setup(app) -> None:
     global _PANEL_DOCK
 
     window = getattr(app, "window", None)
     plugin_submenu = _criar_submenu_plugin(app, window, tr(TITLE))
 
-    # --- 1. Panel: register via app.add_panel -------------------------
     panel = None
     dock = None
     try:
@@ -311,7 +290,6 @@ def setup(app) -> None:
         import traceback
         traceback.print_exc()
 
-    # --- 2. "Show Panel" action inside Extensions -> Smooth Edges -------
     panel_icon_name = "smooth_edges"
     actions_for_theme = []
 
@@ -364,7 +342,6 @@ def setup(app) -> None:
         plugin_submenu.addAction(action_show_panel)
     actions_for_theme.append((action_show_panel, panel_icon_name))
 
-    # --- 3. Theme watch -----------------------------------------------
     if window is not None:
         try:
             Watch = _make_theme_watch_class()
