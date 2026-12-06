@@ -11,7 +11,7 @@
   "Soften coplanar": "Suavizar coplanares",
   "Softens edges between nearly coplanar adjacent faces (angle < 1°), regardless of the angle limit.": "Suaviza las aristas entre caras adyacentes casi coplanares (ángulo < 1°), independientemente del límite de ángulo.",
   "Select faces, edges, or groups in the viewport.": "Seleccione caras, aristas o grupos en la vista.",
-  "No interior edges selected.": "No se seleccionaron aristas interiores.",
+  "Select edges, faces, or groups first.": "Seleccione primero aristas, caras o grupos.",
   "{n} edge(s) in preview.": "{n} arista(s) en vista previa.",
   "{n} edge(s) softened.": "{n} arista(s) suavizada(s).",
   "Preview error: {e}": "Error en la vista previa: {e}",

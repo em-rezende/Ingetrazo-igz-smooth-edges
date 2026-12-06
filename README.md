@@ -4,14 +4,14 @@
 
 - **Author:** Ezequiel M. Rezende
 - **Date:** 2026-11-24
-- **Version:** 1.0.2
+- **Version:** 1.0.3
 - **License:** [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html) (same as IngeTrazo — see [LICENSE](https://github.com/ingelibre/ingetrazo/blob/main/LICENSE))
 
 ## Overview
 
 The **Smooth Edges (`igz_smooth_edges`)** plugin is a technical mesh-shading and edge-visibility tool built for **IngeTrazo**. It evaluates dihedral angles across interior mesh edges shared by two adjacent faces and updates edge smoothing and visibility flags interactively, supporting direct edge/face selections as well as recursive traversal over `Group` and component hierarchies.
 
-The plugin features a compact dockable side panel with real-time debounced preview (`QTimer`), atomic undo/redo integration (`SnapshotImport`), explicit reset behavior at `0°` (including coplanar edges), optional `hidden` flag toggling for softened edges, adaptive light/dark SVG icon loading, and multi-language localization (`en`, `pt-BR`, `es`, `de`, `fr`, `it`, and `zh`).
+The plugin features a compact dockable side panel with real-time debounced preview (`QTimer`), atomic undo/redo integration (`core.history.SoftenEdgesCommand` / `HideEdgesCommand` executed on `viewport.history`, with the live preview rolled back before Apply commits and when the panel closes), explicit reset behavior at `0°` (including coplanar edges), optional `hidden` flag toggling for softened edges, adaptive light/dark SVG icon loading, and multi-language localization (`en`, `pt-BR`, `es`, `de`, `fr`, `it`, and `zh`).
 
 ## Mathematical & Topological Principles
 
@@ -58,7 +58,7 @@ Selection resolution adapts to the active selection set in `scene.selection`:
 
 1. **Direct `Edge` or `Face` selection:** Evaluates only the selected interior edges or the edges belonging to selected faces, without pulling unrelated geometry from the scene.
 2. **`Group` / Component selection:** Recursively traverses `group.mesh` (inspecting `.edges` or `.faces`) and `.children` across nested groups/components using a visited-ID guard (`id(obj)`) to prevent cycles, allowing smoothing on groups without manually entering group edit mode.
-3. **Cache & Viewport Invalidation:** Marks affected meshes dirty (`_chunk_dirty = True`, incrementing `_mut_serial`, clearing dict caches where present) and triggers scene/viewport refresh hooks (`bump_view`, `bump_shown`, `bump_sections`, `notify_scene_changed`, `invalidate_chunks`, `mark_dirty`, `update`) while restoring the original selection snapshot.
+3. **Cache & Viewport Invalidation:** Marks affected meshes dirty (`_chunk_dirty = True`, bumping `_mut_serial`/`_flags_gen` where present) and calls the scene/viewport refresh hooks available in the running version (`bump_view`, `bump_shown`, `invalidate_groups`, `invalidate_chunks`, `notify_scene_changed`, `mark_dirty`, `update`); `scene.selection` is left untouched.
 
 ## User Interface & Side Panel Controls
 
@@ -69,7 +69,7 @@ The **Smooth Edges** panel is registered via `app.add_panel()` and accessed thro
 | Control Name | Type | Range / Options | Description |
 | :--- | :--- | :--- | :--- |
 | **Angle Slider** | `QSlider` | `0°` to `180°` (step `1°`, ticks every `30°`) | Adjusts the maximum dihedral angle threshold and triggers debounced live preview (`60 ms` single-shot `QTimer`). |
-| **Angle SpinBox** | `QSpinBox` | `0°` to `180°` | Synchronized numeric input (`70 px` fixed width) that triggers immediate preview and commits on change. |
+| **Angle SpinBox** | `QDoubleSpinBox` | `0°` to `180.0°` (step `1°`, `1` decimal) | Synchronized numeric input (`78 px` fixed width); commits through the undo history `120 ms` after the last edit. |
 
 ### Section: Options
 
@@ -80,7 +80,7 @@ The **Smooth Edges** panel is registered via `app.add_panel()` and accessed thro
 
 ### Section: Feedback & Menu Integration
 
-* **Status Feedback (`QLabel`):** Displays live status and edge counts (`{n} edge(s) in preview.`, `{n} edge(s) softened.`, `No interior edges selected.`, or error messages) with word wrapping.
+* **Status Feedback (`QLabel`):** Displays live status and edge counts (`{n} edge(s) in preview.`, `{n} edge(s) softened.`, `Select edges, faces, or groups first.`, or error messages) with word wrapping.
 * **Menu Entry (`Extensions → Smooth Edges → Show Panel`):** Locates or creates the localized `Extensions` menu in the main `QMenuBar` (recognizing aliases across languages such as `Extensions`, `Extensiones`, `Erweiterungen`, `Estensioni`, `Extensões`, `Plugins`, and `扩展`), attaches the `Smooth Edges` submenu, and provides a checkable `Show Panel` toggle synchronized with the dock widget's visibility and tab state.
 
 ## Localization (`i18n`)
@@ -143,9 +143,9 @@ and listed.
 
 ## Technical Architecture
 
-* **UI & Widget Framework:** PySide6 (`QWidget`, `QDockWidget`, `QSlider`, `QSpinBox`, `QCheckBox`, `QMenu`, `QAction`, `QSettings`, `QTimer`).
+* **UI & Widget Framework:** PySide6 (`QWidget`, `QDockWidget`, `QSlider`, `QDoubleSpinBox`, `QCheckBox`, `QMenu`, `QAction`, `QSettings`, `QTimer`).
 * **Subpackage Isolation:** `__init__.py` dynamically loads subpackages under `_suavizar_core` and `_suavizar_tools` to avoid module name collisions across plugins.
-* **Undo/Redo System:** Commits non-preview changes via `core.history.SnapshotImport(mutate)` on `viewport.history` when available, while running direct mutations during live preview (`preview=True`).
+* **Undo/Redo System:** The live preview (`preview=True`) writes the flags directly, but first records each edge's original `soft`/`hidden` in a per-scene snapshot; `restaurar_previa()` puts that snapshot back when the panel closes and before Apply commits. Apply then executes `core.history.SoftenEdgesCommand(edges, soft=…)` and `HideEdgesCommand(edges, hidden=…)` — wrapped in a `CompoundCommand` when both are needed — through `viewport.history`, so edges inside groups and components are recorded too and the whole change is a single undo step. Hosts older than 0.6.3 (no such commands) fall back to direct mutation.
 * **Viewport & Mesh Integration:** Interacts with `core.mesh` (`edge_flags`, `stamp_edge_flags`, `EDGE_FLAG_DEFAULTS`, `_chunk_dirty`, `_mut_serial`) and `Group` / scene objects in the active viewport.
 
 ## License

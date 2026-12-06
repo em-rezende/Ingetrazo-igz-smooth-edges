@@ -4,7 +4,7 @@
 
 - **Autor:** Ezequiel M. Rezende
 - **Data:** 2026-11-24
-- **Versão:** 1.0.2
+- **Versão:** 1.0.3
 - **Licença:** [GPL-3.0-or-later](https://www.gnu.org/licenses/gpl-3.0.html) (a mesma do IngeTrazo — veja [LICENSE](https://github.com/ingelibre/ingetrazo/blob/main/LICENSE))
 
 ---
@@ -15,7 +15,7 @@
 
 O plugin **Suavizar Arestas (`igz_smooth_edges`)** é uma ferramenta técnica de sombreamento de malha e visibilidade de arestas desenvolvida para o **IngeTrazo**. Ele avalia os ângulos diedros entre faces adjacentes ao longo de arestas internas e atualiza interativamente as flags de suavização e ocultação, suportando tanto seleções diretas de arestas/faces quanto a travessia recursiva em hierarquias de `Group` e componentes.
 
-O plugin oferece um painel lateral acoplável compacto com pré-visualização em tempo real com *debounce* (`QTimer`), integração atômica com o histórico de desfazer/refazer (`SnapshotImport`), comportamento explícito de reversão em `0°` (incluindo arestas coplanares), alternância opcional da flag `hidden` para arestas suavizadas, carregamento de ícones SVG adaptáveis aos temas claro/escuro e localização multilíngue (`en`, `pt-BR`, `es`, `de`, `fr`, `it` e `zh`).
+O plugin oferece um painel lateral acoplável compacto com pré-visualização em tempo real com *debounce* (`QTimer`), integração atômica com o histórico de desfazer/refazer (`core.history.SoftenEdgesCommand` / `HideEdgesCommand` executados em `viewport.history`, com a prévia ao vivo revertida antes do Apply confirmar e ao fechar o painel), comportamento explícito de reversão em `0°` (incluindo arestas coplanares), alternância opcional da flag `hidden` para arestas suavizadas, carregamento de ícones SVG adaptáveis aos temas claro/escuro e localização multilíngue (`en`, `pt-BR`, `es`, `de`, `fr`, `it` e `zh`).
 
 ## Princípios Matemáticos e Topológicos
 
@@ -62,7 +62,7 @@ A coleta de arestas adapta-se aos objetos presentes em `scene.selection`:
 
 1. **Seleção direta de `Edge` ou `Face`:** Avalia exclusivamente as arestas internas selecionadas ou as arestas pertencentes às faces selecionadas, sem incluir geometria não selecionada da cena.
 2. **Seleção de `Group` / Componente:** Percorre recursivamente `group.mesh` (inspecionando `.edges` ou `.faces`) e `.children` ao longo de grupos/componentes aninhados usando um conjunto de controle (`id(obj)`) para evitar ciclos, permitindo aplicar a suavização diretamente ao grupo sem precisar entrar no modo de edição do grupo.
-3. **Invalidação de Cache e Atualização da Viewport:** Marca as malhas afetadas como sujas (`_chunk_dirty = True`, incrementando `_mut_serial` e limpando caches em dicionário quando presentes) e aciona os ganchos de atualização da cena e da viewport (`bump_view`, `bump_shown`, `bump_sections`, `notify_scene_changed`, `invalidate_chunks`, `mark_dirty`, `update`), restaurando o *snapshot* original da seleção.
+3. **Invalidação de Cache e Atualização da Viewport:** Marca as malhas afetadas como sujas (`_chunk_dirty = True`, incrementando `_mut_serial`/`_flags_gen` quando existirem) e aciona os ganchos de atualização da cena e da viewport disponíveis na versão em uso (`bump_view`, `bump_shown`, `invalidate_groups`, `invalidate_chunks`, `notify_scene_changed`, `mark_dirty`, `update`); `scene.selection` não é alterada.
 
 ## Interface do Usuário e Controles do Painel Lateral
 
@@ -73,7 +73,7 @@ O painel **Suavizar Arestas** é registrado via `app.add_panel()` e acessado em 
 | Nome do Controle | Tipo | Intervalo / Opções | Descrição |
 | :--- | :--- | :--- | :--- |
 | **Controle Deslizante de Ângulo** | `QSlider` | `0°` a `180°` (passo `1°`, marcas a cada `30°`) | Ajusta o ângulo diedro máximo e dispara pré-visualização em tempo real com *debounce* (`QTimer` de `60 ms`). |
-| **Caixa Numérica de Ângulo** | `QSpinBox` | `0°` a `180°` | Entrada numérica sincronizada (largura fixa de `70 px`) que atualiza a prévia imediatamente e confirma a alteração. |
+| **Caixa Numérica de Ângulo** | `QDoubleSpinBox` | `0°` a `180,0°` (passo `1°`, `1` decimal) | Entrada numérica sincronizada (largura fixa de `78 px`); confirma a alteração no histórico de desfazer `120 ms` após a última edição. |
 
 ### Seção: Opções
 
@@ -84,7 +84,7 @@ O painel **Suavizar Arestas** é registrado via `app.add_panel()` e acessado em 
 
 ### Seção: Retorno de Status e Integração com Menu
 
-* **Rótulo de Status (`QLabel`):** Exibe mensagens dinâmicas e contagem de arestas (`{n} aresta(s) na prévia.`, `{n} aresta(s) suavizada(s).`, `Nenhuma aresta interna selecionada.` ou mensagens de erro) com quebra automática de linha.
+* **Rótulo de Status (`QLabel`):** Exibe mensagens dinâmicas e contagem de arestas (`{n} aresta(s) na prévia.`, `{n} aresta(s) suavizada(s).`, `Selecione arestas, faces ou grupos primeiro.` ou mensagens de erro) com quebra automática de linha.
 * **Entrada no Menu (`Extensões → Suavizar Arestas → Mostrar Painel`):** Localiza ou cria o menu `Extensions` traduzido na `QMenuBar` principal (reconhecendo variações como `Extensions`, `Extensiones`, `Erweiterungen`, `Estensioni`, `Extensões`, `Plugins` e `扩展`), anexa o submenu `Suavizar Arestas` e disponibiliza a ação marcável `Mostrar Painel` sincronizada com a visibilidade e a aba ativa do painel acoplável.
 
 ## Internacionalização (`i18n`)
@@ -147,9 +147,9 @@ verificado e publicado.
 
 ## Arquitetura Técnica
 
-* **Framework de Interface:** PySide6 (`QWidget`, `QDockWidget`, `QSlider`, `QSpinBox`, `QCheckBox`, `QMenu`, `QAction`, `QSettings`, `QTimer`).
+* **Framework de Interface:** PySide6 (`QWidget`, `QDockWidget`, `QSlider`, `QDoubleSpinBox`, `QCheckBox`, `QMenu`, `QAction`, `QSettings`, `QTimer`).
 * **Isolamento de Subpacotes:** `__init__.py` carrega dinamicamente os subpacotes sob `_suavizar_core` e `_suavizar_tools` para evitar colisões de nomes de módulos entre plugins.
-* **Sistema de Desfazer/Refazer:** Registra alterações definitivas por meio de `core.history.SnapshotImport(mutate)` em `viewport.history` quando disponível, executando mutações diretas durante a pré-visualização em tempo real (`preview=True`).
+* **Sistema de Desfazer/Refazer:** A pré-visualização ao vivo (`preview=True`) grava as flags diretamente, mas antes registra o `soft`/`hidden` original de cada aresta em um *snapshot* por cena; `restaurar_previa()` devolve esse *snapshot* ao fechar o painel e antes de o Apply confirmar. O Apply então executa `core.history.SoftenEdgesCommand(edges, soft=…)` e `HideEdgesCommand(edges, hidden=…)` — dentro de um `CompoundCommand` quando os dois são necessários — por `viewport.history`, de modo que arestas dentro de grupos e componentes também são registradas e toda a alteração é um único passo de desfazer. Em hosts anteriores a 0.6.3 (sem esses comandos) há *fallback* para mutação direta.
 * **Integração com Viewport e Malhas:** Interage com `core.mesh` (`edge_flags`, `stamp_edge_flags`, `EDGE_FLAG_DEFAULTS`, `_chunk_dirty`, `_mut_serial`) e objetos `Group` / cena na viewport ativa.
 
 ## Licença

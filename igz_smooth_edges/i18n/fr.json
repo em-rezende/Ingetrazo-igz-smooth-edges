@@ -11,7 +11,7 @@
   "Soften coplanar": "Adoucir les arêtes coplanaires",
   "Softens edges between nearly coplanar adjacent faces (angle < 1°), regardless of the angle limit.": "Adoucit les arêtes entre faces adjacentes presque coplanaires (angle < 1°), quelle que soit la limite d'angle.",
   "Select faces, edges, or groups in the viewport.": "Sélectionnez des faces, des arêtes ou des groupes dans la vue.",
-  "No interior edges selected.": "Aucune arête intérieure sélectionnée.",
+  "Select edges, faces, or groups first.": "Sélectionnez d'abord des arêtes, des faces ou des groupes.",
   "{n} edge(s) in preview.": "{n} arête(s) en aperçu.",
   "{n} edge(s) softened.": "{n} arête(s) adoucie(s).",
   "Preview error: {e}": "Erreur d'aperçu : {e}",

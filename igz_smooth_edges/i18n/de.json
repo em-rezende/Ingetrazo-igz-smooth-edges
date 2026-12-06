@@ -11,7 +11,7 @@
   "Soften coplanar": "Koplanare Kanten glätten",
   "Softens edges between nearly coplanar adjacent faces (angle < 1°), regardless of the angle limit.": "Glättet Kanten zwischen annähernd koplanaren Nachbarflächen (Winkel < 1°), unabhängig vom Winkelgrenzwert.",
   "Select faces, edges, or groups in the viewport.": "Wählen Sie Flächen, Kanten oder Gruppen im Ansichtsfenster aus.",
-  "No interior edges selected.": "Keine inneren Kanten ausgewählt.",
+  "Select edges, faces, or groups first.": "Wählen Sie zuerst Kanten, Flächen oder Gruppen aus.",
   "{n} edge(s) in preview.": "{n} Kante(n) in der Vorschau.",
   "{n} edge(s) softened.": "{n} Kante(n) geglättet.",
   "Preview error: {e}": "Vorschaufehler: {e}",

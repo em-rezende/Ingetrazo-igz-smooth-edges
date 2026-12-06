@@ -14,11 +14,11 @@ is opened **only after the author confirms**.
 | `../dist/igz_smooth_edges.zip` | The installable package (single folder `igz_smooth_edges/` + `__init__.py`), built by `../build_dist.py`. |
 | `../dist/igz_smooth_edges.zip.sha256` | Checksum of the ZIP (`sha256sum` format). |
 
-- **Version:** `1.0.2` (read from `VERSION` in `igz_smooth_edges/__init__.py`).
+- **Version:** `1.0.3` (read from `VERSION` in `igz_smooth_edges/__init__.py`).
 - **SHA-256 of the ZIP:**
-  `ec200a25319c7123ae20bbd6702e1e22539960fa528473338108787e569e05c0`
+  `10092bcef4a5c21446b67d6853e8227fce197f1d67268f16fd72bf88f665c074`
 - **Source:** <https://github.com/em-rezende/Ingetrazo-igz-smooth-edges>
-  (branch `main`, tag `v1.0.2`).
+  (branch `main`, tag `v1.0.3`).
 - **`ingetrazo = "0.6.3"`** — the 0.6.3 series (latest release 0.6.3.2). The
   catalog regex accepts at most three numeric parts, so the fourth is omitted.
 
@@ -28,9 +28,9 @@ is opened **only after the author confirms**.
    whose hash is in the TOML):
 
    ```powershell
-   gh release create v1.0.2 dist\igz_smooth_edges.zip dist\igz_smooth_edges.zip.sha256 `
+   gh release create v1.0.3 dist\igz_smooth_edges.zip dist\igz_smooth_edges.zip.sha256 `
        --repo em-rezende/Ingetrazo-igz-smooth-edges `
-       --title "igz_smooth_edges 1.0.2" --notes "Smooth Edges for IngeTrazo (v1.0.2)"
+       --title "igz_smooth_edges 1.0.3" --notes "Smooth Edges for IngeTrazo (v1.0.3)"
    ```
 
 2. **Add the entry** to the catalog repo and open the PR:
