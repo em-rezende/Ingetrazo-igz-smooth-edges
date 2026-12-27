@@ -2,7 +2,8 @@
 """Smooth Edges — IngeTrazo plugin entry point.
 
   * Side panel via app.add_panel() (QWidget).
-  * Submenu under "Extensions" with only "Show Panel".
+  * Toolbar with "Show Panel" and "Smooth Edges" actions.
+  * Submenu under "Extensions" with "Show Panel" and "Smooth Edges".
 """
 
 from __future__ import annotations
@@ -12,15 +13,15 @@ import os
 import sys
 import types
 
-from PySide6.QtCore import QEvent
+from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QAction
-from PySide6.QtWidgets import QMenu, QTabBar
+from PySide6.QtWidgets import QMainWindow, QMenu, QTabBar, QToolBar
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 KEY = "suavizar_arestas"
 TITLE = "Smooth Edges"
-VERSION = "1.0.3"
+VERSION = "1.0.4"
 
 _EXTENSIONS_MENU_ALIASES = {
     "extensions",
@@ -187,6 +188,51 @@ def _criar_submenu_plugin(app, window, submenu_title: str):
 
 
 _PANEL_DOCK = None
+_TOOLBAR = None
+
+
+def _criar_ou_registrar_toolbar(app, window, title: str):
+    object_name = f"toolbar_{KEY}"
+
+    for attr in ("add_toolbar", "addToolBar"):
+        fn = getattr(app, attr, None)
+        if callable(fn):
+            try:
+                tb = fn(title, name=KEY)
+                if isinstance(tb, QToolBar):
+                    tb.setObjectName(object_name)
+                    tb.setVisible(True)
+                    return tb
+            except TypeError:
+                try:
+                    tb = fn(title)
+                    if isinstance(tb, QToolBar):
+                        tb.setObjectName(object_name)
+                        tb.setVisible(True)
+                        return tb
+                except Exception:
+                    pass
+            except Exception:
+                pass
+
+    if isinstance(window, QMainWindow):
+        existing = window.findChild(QToolBar, object_name)
+        if existing is not None:
+            existing.setWindowTitle(title)
+            existing.setVisible(True)
+            return existing
+
+        tb = QToolBar(title, window)
+        tb.setObjectName(object_name)
+        tb.setMovable(True)
+        tb.setFloatable(True)
+        if hasattr(window, "iconSize") and window.iconSize().isValid():
+            tb.setIconSize(window.iconSize())
+        window.addToolBar(Qt.ToolBarArea.TopToolBarArea, tb)
+        tb.setVisible(True)
+        return tb
+
+    return None
 
 
 def _bring_dock_to_front(window, dock):
@@ -248,20 +294,37 @@ def _dock_is_front(window, dock):
     return False
 
 
+def _obter_parametros_painel(app) -> dict:
+    panel = getattr(app, "_suavizar_panel", None)
+    if panel is not None and hasattr(panel, "parametros"):
+        try:
+            params = panel.parametros()
+            if isinstance(params, dict):
+                return dict(params)
+        except Exception:
+            pass
+    return {
+        "angulo": 20.0,
+        "hide_edges": False,
+        "soften_coplanar": False,
+    }
+
+
 def setup(app) -> None:
-    global _PANEL_DOCK
+    global _PANEL_DOCK, _TOOLBAR
 
     window = getattr(app, "window", None)
     plugin_submenu = _criar_submenu_plugin(app, window, tr(TITLE))
 
     panel = None
     dock = None
+    suavizar_run = _resolver_run_suavizar()
+
     try:
         panel = make_panel(app, window)
         setattr(app, "_suavizar_panel", panel)
         print(f"[{KEY}] panel widget created: {type(panel).__name__}")
 
-        suavizar_run = _resolver_run_suavizar()
         if callable(suavizar_run):
             panel.executar_requisitado.connect(
                 lambda params, fn=suavizar_run: fn(app, params, preview=False))
@@ -290,12 +353,12 @@ def setup(app) -> None:
         import traceback
         traceback.print_exc()
 
-    panel_icon_name = "smooth_edges"
+    panel_icon_name = "show_panel"
+    smooth_icon_name = "smooth_edges"
     actions_for_theme = []
 
-    action_show_panel = QAction(
-        load_icon(panel_icon_name, window),
-        tr("Show Panel"), window)
+    icon_show_panel = load_icon(panel_icon_name, window)
+    action_show_panel = QAction(icon_show_panel, tr("Show Panel"), window)
     action_show_panel.setToolTip(
         tr("Show or hide the Smooth Edges panel."))
     action_show_panel.setCheckable(True)
@@ -338,9 +401,48 @@ def setup(app) -> None:
         except Exception:
             pass
 
+    icon_smooth_edges = load_icon(smooth_icon_name, window)
+    action_smooth_edges = QAction(icon_smooth_edges, tr("Smooth Edges"), window)
+    action_smooth_edges.setToolTip(
+        tr("Apply smoothing using the panel settings."))
+    action_smooth_edges.setEnabled(callable(suavizar_run))
+
+    def _apply_smooth_edges(_checked=False):
+        if not callable(suavizar_run):
+            print(f"[{KEY}] soften_edges.run unavailable.")
+            return
+        try:
+            params = _obter_parametros_painel(app)
+            suavizar_run(app, params, preview=False)
+        except Exception as exc:
+            print(f"[{KEY}] _apply_smooth_edges failed: {exc}")
+            import traceback
+            traceback.print_exc()
+
+    action_smooth_edges.triggered.connect(_apply_smooth_edges)
+
+    toolbar = _criar_ou_registrar_toolbar(app, window, tr(TITLE))
+    if toolbar is not None:
+        _TOOLBAR = toolbar
+        setattr(app, "_suavizar_toolbar", toolbar)
+        toolbar.addAction(action_show_panel)
+        toolbar.addAction(action_smooth_edges)
+        if hasattr(toolbar, "toggleViewAction"):
+            toggle_tb_action = toolbar.toggleViewAction()
+            toggle_tb_action.setText(tr("Smooth Edges"))
+            if plugin_submenu is not None:
+                plugin_submenu.addSeparator()
+                plugin_submenu.addAction(toggle_tb_action)
+        print(f"[{KEY}] toolbar registered: {toolbar.objectName()}")
+    else:
+        print(f"[{KEY}] could not create toolbar (window/app unsupported).")
+
     if plugin_submenu is not None:
         plugin_submenu.addAction(action_show_panel)
+        plugin_submenu.addAction(action_smooth_edges)
+
     actions_for_theme.append((action_show_panel, panel_icon_name))
+    actions_for_theme.append((action_smooth_edges, smooth_icon_name))
 
     if window is not None:
         try:

@@ -36,7 +36,6 @@ except Exception:
 
 # { id(scene): { id(edge): {"edge": edge, "mesh": mesh, "containers": [...], "soft": bool, "hidden": bool} } }
 _PREVIEW_SNAPSHOTS: dict[int, dict[int, dict]] = {}
-_HISTORY_HOOKS_INSTALADOS: set[int] = set()
 
 
 def _to_float_seguro(valor, padrao: float = 20.0) -> float:
@@ -470,93 +469,16 @@ def _forcar_atualizacao_visual(mw, vp, scene, buckets):
                 pass
 
 
-def _registrar_ctx_historico(mw, vp, scene, buckets):
-    if vp is None:
-        return
-    history = getattr(vp, "history", None)
-    if history is None:
-        return
-
-    cena_anterior = getattr(history, "_suavizar_cena_ref", None)
-    if scene is not None and cena_anterior is not None and cena_anterior is not scene:
-        setattr(history, "_suavizar_undo_pilha", [])
-        setattr(history, "_suavizar_redo_pilha", [])
-    if scene is not None:
-        setattr(history, "_suavizar_cena_ref", scene)
-
-    ctx = (mw, vp, scene, list(buckets or []))
-    undo_pilha = getattr(history, "_suavizar_undo_pilha", None)
-    if not isinstance(undo_pilha, list):
-        undo_pilha = []
-        setattr(history, "_suavizar_undo_pilha", undo_pilha)
-
-    redo_pilha = getattr(history, "_suavizar_redo_pilha", None)
-    if not isinstance(redo_pilha, list):
-        redo_pilha = []
-        setattr(history, "_suavizar_redo_pilha", redo_pilha)
-
-    undo_pilha.append(ctx)
-    redo_pilha.clear()
-
-    hid = id(history)
-    if hid in _HISTORY_HOOKS_INSTALADOS:
-        return
-
-    def _refresh_ctx(c):
-        if c:
-            c_mw, c_vp, c_scene, c_buckets = c
-            _forcar_atualizacao_visual(c_mw, c_vp, c_scene, c_buckets)
-
-    def _refresh_todos():
-        vistos = []
-        for pilha in (undo_pilha, redo_pilha):
-            for item in pilha:
-                if item not in vistos:
-                    vistos.append(item)
-        for item in vistos:
-            _refresh_ctx(item)
-
-    orig_undo = getattr(history, "undo", None)
-    if callable(orig_undo):
-        def _undo_com_refresh(*args, _orig=orig_undo, _hist=history, **kwargs):
-            res = _orig(*args, **kwargs)
-            u_pilha = getattr(_hist, "_suavizar_undo_pilha", None)
-            r_pilha = getattr(_hist, "_suavizar_redo_pilha", None)
-            if isinstance(u_pilha, list) and u_pilha:
-                ctx_atual = u_pilha.pop()
-                if isinstance(r_pilha, list):
-                    r_pilha.append(ctx_atual)
-                _refresh_ctx(ctx_atual)
-            else:
-                _refresh_todos()
-            return res
-
-        try:
-            setattr(history, "undo", _undo_com_refresh)
-        except Exception:
-            pass
-
-    orig_redo = getattr(history, "redo", None)
-    if callable(orig_redo):
-        def _redo_com_refresh(*args, _orig=orig_redo, _hist=history, **kwargs):
-            res = _orig(*args, **kwargs)
-            u_pilha = getattr(_hist, "_suavizar_undo_pilha", None)
-            r_pilha = getattr(_hist, "_suavizar_redo_pilha", None)
-            if isinstance(r_pilha, list) and r_pilha:
-                ctx_atual = r_pilha.pop()
-                if isinstance(u_pilha, list):
-                    u_pilha.append(ctx_atual)
-                _refresh_ctx(ctx_atual)
-            else:
-                _refresh_todos()
-            return res
-
-        try:
-            setattr(history, "redo", _redo_com_refresh)
-        except Exception:
-            pass
-
-    _HISTORY_HOOKS_INSTALADOS.add(hid)
+def _notificar_cena_alterada(vp, mw=None, scene=None, buckets=None) -> None:
+    if vp is not None:
+        notify = getattr(vp, "notify_scene_changed", None)
+        if callable(notify):
+            try:
+                notify()
+                return
+            except Exception:
+                pass
+    _forcar_atualizacao_visual(mw, vp, scene, buckets or [])
 
 
 def _avaliar_arestas(arestas, ang_limite: float, soften_coplanar: bool, hide_edges: bool):
@@ -681,12 +603,10 @@ def run(app, params, preview: bool = False):
         else:
             _aplicar_direto_sem_historico(todas_arestas, ang_limite, soften_coplanar, hide_edges)
 
-        _registrar_ctx_historico(mw, vp, scene, buckets)
-
         _, _, _, _, afetadas = _avaliar_arestas(
             todas_arestas, ang_limite, soften_coplanar, hide_edges
         )
-        _forcar_atualizacao_visual(mw, vp, scene, buckets)
+        _notificar_cena_alterada(vp, mw=mw, scene=scene, buckets=buckets)
         _feedback(app, tr("{n} edge(s) softened.").format(n=afetadas))
     except Exception as exc:
         if preview:

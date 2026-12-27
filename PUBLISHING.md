@@ -26,7 +26,7 @@ igz_smooth_edges/
 ├── core/                      # tr(), theme-aware SVG loader, geometry, panel
 ├── tools/                     # selection traversal, dihedral filter, preview snapshot & history commands
 ├── i18n/                      # pt-BR, es, de, fr, it, zh (JSON; English is the source)
-└── icons/                     # smooth_edges.svg, smooth_edges_light.svg
+└── icons/                     # smooth_edges.svg, show_panel.svg (tinted at runtime for light/dark palettes)
 ```
 
 `__init__.py` **defines** a top-level `setup(app)` because both IngeTrazo and
@@ -42,7 +42,7 @@ python build_dist.py
 [`build_dist.py`](build_dist.py) walks `igz_smooth_edges/`, skips
 `__pycache__`/`.pyc`, sorts the members and stamps a fixed date on every entry,
 so the same sources always produce the same bytes. It reads `VERSION` from
-`igz_smooth_edges/__init__.py` (currently **1.0.3**) and writes two files in
+`igz_smooth_edges/__init__.py` (currently **1.0.4**) and writes two files in
 `dist/` (both git-ignored, both uploaded to the release):
 
 - `igz_smooth_edges.zip` — the installable package;
@@ -60,10 +60,10 @@ Get-Content dist\igz_smooth_edges.zip.sha256
 
 1. Push the source to
    <https://github.com/em-rezende/Ingetrazo-igz-smooth-edges>.
-2. Create a release with a **tag** (`v1.0.3`), attaching
+2. Create a release with a **tag** (`v1.0.4`), attaching
    `dist/igz_smooth_edges.zip` and `dist/igz_smooth_edges.zip.sha256`.
 3. Point `download` at that exact asset, e.g.
-   `https://github.com/em-rezende/Ingetrazo-igz-smooth-edges/releases/download/v1.0.3/igz_smooth_edges.zip`.
+   `https://github.com/em-rezende/Ingetrazo-igz-smooth-edges/releases/download/v1.0.4/igz_smooth_edges.zip`.
    Never point `download` at `main`/`master` — the catalog rejects branch URLs.
 
 ## 4. Open the pull request
@@ -123,7 +123,7 @@ python build_dist.py
 O script percorre `igz_smooth_edges/`, ignora `__pycache__`/`.pyc`, ordena os
 arquivos e grava uma data fixa em cada entrada, então as mesmas fontes sempre
 geram os mesmos bytes. Ele lê `VERSION` em `igz_smooth_edges/__init__.py`
-(hoje **1.0.3**) e cria em `dist/` (pasta ignorada pelo Git, enviada como
+(hoje **1.0.4**) e cria em `dist/` (pasta ignorada pelo Git, enviada como
 assets da *release*):
 
 - `igz_smooth_edges.zip` — o pacote instalável;
@@ -134,7 +134,7 @@ assets da *release*):
 
 1. Envie o código para
    <https://github.com/em-rezende/Ingetrazo-igz-smooth-edges>.
-2. Crie uma *release* com uma **tag** (`v1.0.3`) e anexe
+2. Crie uma *release* com uma **tag** (`v1.0.4`) e anexe
    `dist/igz_smooth_edges.zip` e `dist/igz_smooth_edges.zip.sha256`.
 3. Aponte `download` para esse asset exato. **Nunca** aponte `download` para
    `main`/`master` — o catálogo rejeita URLs de branch.

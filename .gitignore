@@ -36,3 +36,7 @@ Output/*.exe
 # Artefato da extensao para o catalogo do IngeTrazo (enviado via GitHub Releases)
 dist/
 
+# Apoio local de desenvolvimento (dump de codigo para revisao; nao versionado)
+juntar_codigo.ps1
+todos_os_codigos_*.txt
+
